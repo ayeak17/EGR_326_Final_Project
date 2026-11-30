@@ -45,6 +45,10 @@ void main_setup()
 	HE_setup();  //hall effect
 	
 	GPIO_setup();
+
+	RE_setup(); //rotary encoder
+
+
 	
 }
 
