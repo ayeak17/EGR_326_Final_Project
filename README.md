@@ -10,7 +10,7 @@ PB5 - MOSI
 PB6 - Reset
 
 --Hall Effect--
-PA0 (Any TIM5 pin)
+PA4 (Interrupt)
 
 --7-segment--
 PB13 - SPI2 SCK (AF5)
@@ -28,18 +28,25 @@ PA0 - Echo - TIM5
 PA6 - Trig - TIM3
 
 --Neopixel--
-PB4 - (AF4)
+PB4 - (AF2)
 
 --Small Motor for Dial--
 
 
 --Buttons--
+PC11 - RESET
+PC12 - CONFIRM
+PC14 - START
+PC15 - HINT
 
 
 --Rotary Encoder--
-PA6 -> encoder clk
+PA8 -> encoder clk
 PA7 -> encoder dt
 PB0 -> encoder button
 
 --EEPROM--
+PB8 - SCL
+PB9 - SDA
 
+--Buzzer--

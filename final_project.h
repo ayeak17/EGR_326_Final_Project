@@ -17,6 +17,8 @@
 //Functions
 void main_setup(void);
 
+//GPIO
+#include "gpio.h"
 
 //LCD
 #include "ILI9341.h"
@@ -37,13 +39,18 @@ void main_setup(void);
 //Sonar
 #include "sonar.h"
 
-//Neopixel
+//Hall effect
+#include "hall_effect.h"
 
 //Small motor
 
 //Rotary Encoder
+#include "rotary_encoder.h"
 
 //EEPROM
 
+//Buzzer
+
+//Neopixel
 
 #endif
