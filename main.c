@@ -48,7 +48,7 @@ void main_setup()
 
 	RE_setup(); //rotary encoder
 
-
+	SM_setup(); //
 	
 }
 

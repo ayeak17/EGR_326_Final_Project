@@ -31,6 +31,7 @@ PA6 - Trig - TIM3
 PB4 - (AF2)
 
 --Small Motor for Dial--
+PA9-12 Stepper Phases
 
 
 --Buttons--

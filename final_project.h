@@ -43,6 +43,7 @@ void main_setup(void);
 #include "hall_effect.h"
 
 //Small motor
+#include "small_motor.h"
 
 //Rotary Encoder
 #include "rotary_encoder.h"
