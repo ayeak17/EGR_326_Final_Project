@@ -31,32 +31,14 @@ int read_keypad(void)
 	return num;
 }
 
-void print_keys_serial(int key_val)
-{
-	char tstr;
-	if (key_val == 10)
-		sprintf(tstr, "*");
-	else if (key_val == 11)
-		sprintf(tstr, "0");
-	else if (key_val == 12)
-		sprintf(tstr, "#");
-	else 
-		sprintf(tstr, "%d", key_val);
-	USART2_write(tstr);
-	//USART2_write("\n\r");
-}
-
 char print_keys_str(int key_val)
 {
-	char tstr;
 	if (key_val == 10)
-		sprintf(tstr, "*");
+		return '*';
 	else if (key_val == 11)
-		sprintf(tstr, "0");
+		return '0';
 	else if (key_val == 12)
-		sprintf(tstr, "#");
+		return '#';
 	else 
-		sprintf(tstr, "%d", key_val);
-	return tstr;
-
+		return (char)('0' + key_val);
 }

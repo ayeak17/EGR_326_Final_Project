@@ -1,5 +1,5 @@
-#ifndef ROTARY_ENC_H
-#define ROTARY_ENC_H
+#ifndef SMALL_MOTOR_H
+#define SMALL_MOTOR_H
 
 #include "stm32f4xx.h"
 #include <stdio.h>
