@@ -2,7 +2,7 @@
 
 void keypad_setup()
 {
-	RCC -> APHB1ENR |= 0x4; //GPIOC
+	RCC -> AHB1ENR |= 0x4; //GPIOC
 	GPIOC -> MODER &= ~0xFFFFFFF; //keypad inputs
 	GPIOC -> PUPDR |= 0x55; //pull up on rows
 }
@@ -16,7 +16,7 @@ int read_keypad(void)
 		GPIOC -> MODER &= ~0x00003FFF;
 		GPIOC -> MODER |= (1 << (2*col+8));
 		GPIOC -> ODR &= (1 << (col+4));
-		systick_delay(20);
+		delayMS(20);
 		row = GPIOC -> IDR & 0x0000000F;
 	
 		while (!(GPIOC->IDR & 0x01) | !(GPIOC->IDR & 0x02) | !(GPIOC->IDR & 0x04) | !(GPIOC->IDR & 0x08));

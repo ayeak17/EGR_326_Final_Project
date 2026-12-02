@@ -65,7 +65,7 @@ void EXTI4_IRQHandler()
 void EXTI15_10_IRQHandler()
 {
 	for (volatile int i = 0; i < 30000; i++); // delay
-	switch (GPIOC->IDR & 0xD800)
+	switch (GPIOC->IDR & 0xD800) {
 	case 0x0800:
 		Reset = 1;
 		break;
@@ -78,6 +78,7 @@ void EXTI15_10_IRQHandler()
 	case 0x8000:
 		Hint = 1;
 		break;
+	}
 
     	EXTI->PR = 0xD800;
 }
