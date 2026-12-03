@@ -15,14 +15,90 @@ volatile int Confirm = 0;
 volatile int Start = 0;
 volatile int Hint = 0;
 
+int state = 0;
+volatile int game_time = 300;  //game time in seconds
+int encoder_pos = 80;
+
 int main()
 {
 	main_setup();
+	//move large motor to lock pos
+	//move small motor to -180 deg
+	//Neopixels off
+	SS_clear(); //clear the seven segment
+	intro();  //show intro sequence on lcd
+	
 
 	while (1)
 	{
+		switch (state)
+		{
+			case 0: //wait for start
+				if (Start)
+				{
+					state = 1;
+					Start = 0;
+				}
 
+				break; 
+
+			case 1: //puzzle 1 setup
+				Fill_Screen(GRAY);  //clear lcd
+				Draw_String_Size(100, 100, "Vector jammed my distress signal! Sweep through the frequency spectrum to find it!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				//show timer on 7 seg
+				//LEDs off
+
+				//begin 5 min timer
+				game_time = 300;
+				TIM13 -> CR1 = 0x1;
+
+				state = 2;
+				break;
+
+			case 2: //Puzzle 1 - 
+				//LED: yellow sliding scale
+				//read encoder
+				int encoder_change = encoder_pos;
+				encoder_pos = read_encoder(encoder_pos);
+				encoder_change = encoder_pos - encoder_change; //new - old
+
+				//write to motor
+				SM_wave(SM_speed, encoder_change, encoder_change);
+			
+				if (encoder_pos > 101 && encoder_pos < 103)
+				{
+					//write all green to leds
+					if (Confirm)
+					{
+						Draw_String_Size(100, 100, "Signal Locked!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+					
+						state = 3;
+						Confirm = 0;
+					}
+				}
+				else
+				{
+					//write to led
+				//add more leds as we get closer
+					if (Confirm) //ignore incorrect attempt
+						Confirm = 0;
+				}
+				
+				
+
+				break;
+		}
 	}
+}
+
+void intro()
+{
+	//show Gru picture
+	Rotate_Display(1);  //rotate to landscape
+	Draw_String_Size(50, 50, "KrugMinion and KandalaftMinion have been stolen by Vector! You must help save them!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+
+	//show any other pics
+	Draw_String_Size(200, 200, "Press START", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 }
 
 void main_setup()
@@ -48,8 +124,23 @@ void main_setup()
 
 	RE_setup(); //rotary encoder
 
-	SM_setup(); //
+	SM_setup(); //Small motor
 	
+	//Game timer setup
+	RCC -> APB1ENR |= 0x80; //TIM13
+	TIM13 -> DIER |= 0x1;  //update interrupt
+	TIM13 -> PSC = 160000-1; 
+	TIM13 -> ARR = 1000; //1000 ms = 1 s
+	TIM13 -> EGR |= 0x1; //reinitialize
+
+	NVIC_EnableIRQ(TIM8_UP_TIM13_IRQn);
+	
+}
+
+void TIM8_UP_TIM13_IRQHandler()
+{
+	//increment game clock seconds
+	game_time--;
 }
 
 void EXTI4_IRQHandler()

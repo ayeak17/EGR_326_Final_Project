@@ -161,16 +161,6 @@
 void Draw_String_Size(int16_t x, int16_t y, char *str, int16_t fore_color, int16_t back_color, uint8_t size, const tFont *font);
 void DrawChar_Size(int16_t x, int16_t y, char character, int16_t fore_color, int16_t back_color, uint8_t size, const tFont *font);
 
-/// @brief Initializes SysTick timer for delays.
-void SysTick_Init(void);
-
-/// @brief Delays a given number of milliseconds.
-/// @param n is number of milliseconds to delay.
-void delayMS(uint16_t n);
-
-/// @brief Delays a given number of microseconds.
-/// @param n is number of microseconds to delay.
-void delayMicroS(uint16_t n);
 #endif
 
 /// @brief Set an area for drawing on the display.

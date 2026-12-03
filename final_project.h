@@ -9,6 +9,9 @@
 #ifndef _FINAL_PROJ_
 #define _FINAL_PROJ_
 
+#define SM_speed 10
+#define LM_speed 10
+
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -16,6 +19,7 @@
 
 //Functions
 void main_setup(void);
+void intro(void);
 
 //GPIO
 #include "gpio.h"
