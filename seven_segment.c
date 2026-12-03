@@ -62,6 +62,19 @@ void SS_SPI_Transmit(uint8_t instr, uint8_t val)
 	
 }
 
+// values 0x0 - 0x9
+// 0xF = blank
+// dp turns on decimal point
+void SS_send_digit(int digit_pos, int val, int dp)
+{
+	if (dp)
+		val |= 0x80;
+	if (digit_pos < 8 && val > -1)
+	{
+		SS_SPI_Transmit((uint8_t)digit_pos+1, (uint8_t)val);
+	}
+}
+
 void SS_clear()
 {
 	//blank all digits
