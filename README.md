@@ -28,18 +28,17 @@ PA0 - Echo - TIM5
 PA6 - Trig - TIM3
 
 --Neopixel--
-PB4 - (AF2)
+PB7 (TIM4)
 
 --Small Motor for Dial--
 PA9-12 Stepper Phases
 
 
 --Buttons--
-PC11 - RESET
-PC12 - CONFIRM
-PC14 - START
-PC15 - HINT
-
+PB10 - RESET
+PC11 - CONFIRM
+PC12 - START
+PA15 - HINT
 
 --Rotary Encoder--
 PA8 -> encoder clk
@@ -51,3 +50,4 @@ PB8 - SCL
 PB9 - SDA
 
 --Buzzer--
+PB11 (TIM2)

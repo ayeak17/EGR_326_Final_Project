@@ -18,6 +18,7 @@ volatile int Hint = 0;
 int state = 0;
 volatile int game_time = 300;  //game time in seconds
 int encoder_pos = 80;
+volatile int time_update = 0;
 
 int main()
 {
@@ -50,13 +51,23 @@ int main()
 
 				//begin 5 min timer
 				game_time = 300;
+				update_game_time();  //show the time
 				TIM13 -> CR1 = 0x1;
 
 				state = 2;
 				break;
 
 			case 2: //Puzzle 1 - 
+				//update time
+				if (time_update)
+				{
+					game_time--; //deccrement game clock seconds
+					update_game_time();
+					time_update = 0;  //reset interrupt flag
+				}
+				
 				//LED: yellow sliding scale
+				
 				//read encoder
 				int encoder_change = encoder_pos;
 				encoder_pos = read_encoder(encoder_pos);
@@ -84,13 +95,17 @@ int main()
 						Confirm = 0;
 				}
 				
-				
-
 				break;
 		}
 	}
 }
 
+void update_game_time()
+{
+	SS_send_digit(7, (game_time / 60), 1);
+	SS_send_digit(6, ((game_time % 60) / 10), 0);
+	SS_send_digit(5, ((game_time % 60) % 10), 0);
+}
 void intro()
 {
 	//show Gru picture
@@ -129,9 +144,10 @@ void main_setup()
 	//Game timer setup
 	RCC -> APB1ENR |= 0x80; //TIM13
 	TIM13 -> DIER |= 0x1;  //update interrupt
-	TIM13 -> PSC = 160000-1; 
-	TIM13 -> ARR = 1000; //1000 ms = 1 s
+	TIM13 -> PSC = 16000-1; 
+	TIM13 -> ARR = 1000-1; //1000 ms = 1 s
 	TIM13 -> EGR |= 0x1; //reinitialize
+	TIM13 -> SR &= ~0x1;
 
 	NVIC_EnableIRQ(TIM8_UP_TIM13_IRQn);
 	
@@ -139,8 +155,8 @@ void main_setup()
 
 void TIM8_UP_TIM13_IRQHandler()
 {
-	//increment game clock seconds
-	game_time--;
+	time_update = 1;
+	TIM13 -> SR &= ~0x1;
 }
 
 void EXTI4_IRQHandler()
@@ -156,20 +172,15 @@ void EXTI4_IRQHandler()
 void EXTI15_10_IRQHandler()
 {
 	for (volatile int i = 0; i < 30000; i++); // delay
-	switch (GPIOC->IDR & 0xD800) {
-	case 0x0800:
+	
+	if (GPIOB->IDR & 0x400)
 		Reset = 1;
-		break;
-	case 0x1000:
+	if (GPIOC->IDR & 0x800)
 		Confirm = 1;
-		break;
-	case 0x4000:
+	if (GPIOC->IDR & 0x1000)
 		Start = 1;
-		break;
-	case 0x8000:
+	if (GPIOA->IDR & 0x8000)
 		Hint = 1;
-		break;
-	}
-
-    	EXTI->PR = 0xD800;
+	
+    	EXTI->PR = 0x9C00;
 }

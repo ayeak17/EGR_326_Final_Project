@@ -20,6 +20,7 @@
 //Functions
 void main_setup(void);
 void intro(void);
+void update_game_time();
 
 //GPIO
 #include "gpio.h"
