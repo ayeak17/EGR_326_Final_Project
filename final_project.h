@@ -11,6 +11,7 @@
 
 #define SM_speed 10
 #define LM_speed 10
+#define SM_STEP 1
 
 #include <stdlib.h>
 #include <string.h>

@@ -15,13 +15,19 @@ void RE_setup()
 	
 	GPIOA -> PUPDR |= 0x14000; //pullup on PA7,8
 	GPIOB -> PUPDR |= 0x1; //pullup on PB0
-			       //
+			       
 	SYSCFG -> EXTICR[0] &= ~0x000F;
 	SYSCFG -> EXTICR[0] |= 0x0001; //set pin 0 of B
 	EXTI->IMR |= 0x1;  //unmask line 1
 	EXTI->FTSR |= 0x1; //set falling edge
+	
+	SYSCFG -> EXTICR[1] &= ~0xFF00; //pins 7,8 for A
+	//EXTI->IMR |= 0x100; //unmask line 8
+	EXTI->FTSR |= 0x180; //falling edge
+	
 
 	//NVIC_EnableIRQ(EXTI0_IRQn);  //currently not in use
+	//NVIC_EnableIRQ(EXTI9_5_IRQn);
 	__enable_irq();
 }
 
