@@ -43,7 +43,7 @@ int main()
 				//move small motor to 0 deg at hall effect
 				if (!HE_int)
 				{
-					SM_wave(SM_SPEED, 1, 4);
+					SM_drive(SM_SPEED, -1, 4);
 				}
 				
 			
@@ -90,7 +90,7 @@ int main()
 				
 				//write to motor
 				int change = encoder_pos - last_encoder_pos;
-				SM_wave(SM_SPEED, change, abs(change));
+				SM_drive(SM_SPEED, change, abs(change));
 			
 						if (encoder_pos > 11 && encoder_pos < 15)
 						{
@@ -219,7 +219,7 @@ void main_setup()
 
 	Rotary_Encoder_Init();
 
-	//SM_setup(); //Small motor
+	SM_setup(); //Small motor
 	
 	//Game timer setup
 	RCC -> APB1ENR |= 0x80; //TIM13
