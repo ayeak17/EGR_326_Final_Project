@@ -4,7 +4,13 @@
 #include "stm32f4xx.h"
 #include <stdio.h>
 
-void RE_setup(void);
+#define DT_PORT GPIOA
+#define DT_PIN 9
+#define CLK_PORT GPIOA
+#define CLK_PIN 8
+
 int read_encoder(int count);
+void Rotary_Encoder_Init(void);
+
 
 #endif

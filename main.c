@@ -17,17 +17,14 @@ volatile int Hint = 0;
 
 int state = 0;
 volatile int game_time = 300;  //game time in seconds
-volatile int encoder_up = 0;
-volatile int encoder_dn = 0;
 int encoder_pos = 0;
-int last_state = 0;
 volatile int time_update = 0;
 
 int main()
 {
 	main_setup();
 	//move large motor to lock pos
-	//move small motor to -180 deg
+	//move small motor to 180 deg
 	//Neopixels off
 	SS_clear(); //clear the seven segment
 	intro();  //show intro sequence on lcd
@@ -68,24 +65,8 @@ int main()
 					update_game_time();
 					time_update = 0;  //reset interrupt flag
 				}
+				encoder_pos = TIM1->CNT;  //read encoder value
 				
-				int clk_val = 0;
-        int dt_val = 0;
-
-        if ((GPIOA->IDR & 0x100) != 0) {
-					clk_val = 1;
-        }
-        if ((GPIOA->IDR & 0x80) != 0) {
-					dt_val = 1;
-            }
-				if (clk_val != last_state) {
-					if (clk_val == 0) {
-						if (dt_val != clk_val) {
-							encoder_pos = encoder_pos + 1;
-              } 
-						else {
-							encoder_pos = encoder_pos - 1;
-            }
 
 						//write to motor
 						//SM_wave(SM_speed, encoder_change, abs(encoder_change));
@@ -101,14 +82,6 @@ int main()
 								Confirm = 0;
 							}
 						}
-//				else if (encoder_pos > 120)
-//				{
-//					encoder_pos = 120;
-//				}
-//				else if (encoder_pos < 80)
-//				{
-//					encoder_pos = 80;
-//				}
 						else
 						{
 						//write to led
@@ -116,9 +89,7 @@ int main()
 							if (Confirm) //ignore incorrect attempt
 								Confirm = 0;
 				}
-			}
-					last_state = clk_val;
-		}
+			
 				break;
 				
 			case 3:  //set up puzzle 2
@@ -177,9 +148,9 @@ void main_setup()
 	
 	GPIO_setup();
 
-	RE_setup(); //rotary encoder
+	Rotary_Encoder_Init();
 
-	SM_setup(); //Small motor
+	//SM_setup(); //Small motor
 	
 	//Game timer setup
 	RCC -> APB1ENR |= 0x80; //TIM13
@@ -229,20 +200,4 @@ void EXTI15_10_IRQHandler()
 		Hint = 1;
 	
     	EXTI->PR = 0x9C00;
-}
-
-void EXTI9_5_IRQHandler()
-{
-	if (EXTI->PR & 0x100)  //rotary encoder
-	{
-		EXTI->PR = 0x100;  //clear interrupt flag
-		for (volatile int i = 0; i < 30000; i++); // delay
-		
-		if ((GPIOA->IDR & 0x80) && encoder_dn == 0) //check dt for direction
-		{
-			encoder_up = 1;
-		}
-		else if (((GPIOA->IDR & 0x80) == 0) && encoder_up == 0)
-			encoder_dn = 1;
-	}
 }

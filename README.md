@@ -31,7 +31,7 @@ PA6 - Trig - TIM3
 PB7 (TIM4)
 
 --Small Motor for Dial--
-PA9-12 Stepper Phases
+PA7,10-12 Stepper Phases
 
 
 --Buttons--
@@ -42,7 +42,7 @@ PA15 - HINT
 
 --Rotary Encoder--
 PA8 -> encoder clk
-PA7 -> encoder dt
+PA9 -> encoder dt
 PB0 -> encoder button
 
 --EEPROM--

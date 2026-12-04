@@ -4,33 +4,6 @@
 //PA8 - clk
 //PB0 - button
 
-void RE_setup()
-{
-	__disable_irq();
-	RCC -> AHB1ENR |= 0x3; //GPIOA,B
-	RCC -> APB2ENR |= 0x4000; //syscfg
-	
-	GPIOA -> MODER &= ~0x180; //input on PA7,8
-	GPIOB -> MODER &= ~0x1; //input on PB0
-	
-	GPIOA -> PUPDR |= 0x14000; //pullup on PA7,8
-	GPIOB -> PUPDR |= 0x1; //pullup on PB0
-			       
-	SYSCFG -> EXTICR[0] &= ~0x000F;
-	SYSCFG -> EXTICR[0] |= 0x0001; //set pin 0 of B
-	EXTI->IMR |= 0x1;  //unmask line 1
-	EXTI->FTSR |= 0x1; //set falling edge
-	
-	SYSCFG -> EXTICR[1] &= ~0xFF00; //pins 7,8 for A
-	//EXTI->IMR |= 0x100; //unmask line 8
-	EXTI->FTSR |= 0x180; //falling edge
-	
-
-	//NVIC_EnableIRQ(EXTI0_IRQn);  //currently not in use
-	//NVIC_EnableIRQ(EXTI9_5_IRQn);
-	__enable_irq();
-}
-
 //Takes in the current position (count) and adds or subtracts depending on direction
 int read_encoder(int count)
 {
@@ -59,4 +32,45 @@ int read_encoder(int count)
 		}
 	    }
 	return count;
+}
+
+void Rotary_Encoder_Init(void)
+
+{
+  //Enable GPIOA and TIM1 clocks 
+		RCC->AHB1ENR |= 0x1;  //GPIOA
+		RCC->APB2ENR |= 0x1;
+    (void)RCC->APB2ENR; // Readback delay for clock stabilization
+
+    //Clear and set PA8 (DT) and PA9 (CLK) to Alternate Function mode (0b10) 
+    DT_PORT->MODER  &= ~(3U << (DT_PIN * 2));
+    CLK_PORT->MODER &= ~(3U << (CLK_PIN * 2));
+    DT_PORT->MODER  |=  (2U << (DT_PIN * 2));
+    CLK_PORT->MODER |=  (2U << (CLK_PIN * 2));
+
+    //Map PA8 and PA9 to AF1 (TIM1_CH1 and TIM1_CH2) in AFR[1] 
+    GPIOA->AFR[1] &= ~((0xFU << ((DT_PIN - 8) * 4)) | (0xFU << ((CLK_PIN - 8) * 4)));
+    GPIOA->AFR[1] |=  ((1U   << ((DT_PIN - 8) * 4)) | (1U   << ((CLK_PIN - 8) * 4)));
+
+    //Clear pull resistors (change to 1U if no external pull-ups exist) 
+    DT_PORT->PUPDR  &= ~(3U << (DT_PIN * 2));
+    CLK_PORT->PUPDR &= ~(3U << (CLK_PIN * 2));
+
+    //Configure TIM1 Encoder Mode 3 (counts on both TI1 and TI2 edges) 
+		TIM1->SMCR |= 0x3;
+
+    //Map CC1->TI1 (01), CC2->TI2 (01), and add max input debounce filter (0xF) 
+		TIM1->CCMR1 |= ((1U << 0) | (2U << 8));
+
+    //Non-inverted polarity on both channels 
+    TIM1->CCER = 0;
+
+    //Full 16-bit range, no prescaler 
+    TIM1->PSC = 0;
+    TIM1->ARR = 0xFFFF;
+    TIM1->CNT = 0;
+
+    // Enable Timer 1 
+    TIM1->CR1 |= 0x1;
+
 }
