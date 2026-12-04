@@ -9,9 +9,8 @@
 #ifndef _FINAL_PROJ_
 #define _FINAL_PROJ_
 
-#define SM_speed 10
-#define LM_speed 10
-#define SM_STEP 1
+#define SM_SPEED 10
+#define LM_SPEED 10
 
 #include <stdlib.h>
 #include <string.h>

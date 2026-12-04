@@ -65,14 +65,28 @@ void SS_SPI_Transmit(uint8_t instr, uint8_t val)
 // values 0x0 - 0x9
 // 0xF = blank
 // dp turns on decimal point
+// position 0-7
 void SS_send_digit(int digit_pos, int val, int dp)
 {
 	if (dp)
 		val |= 0x80;
 	if (digit_pos < 8 && val > -1)
 	{
+		SS_SPI_Transmit(0x09, (1 << digit_pos)); //set decode mode on
 		SS_SPI_Transmit((uint8_t)digit_pos+1, (uint8_t)val);
 	}
+}
+
+//send no-decode mode data to a digit
+//bit 6 = seg A
+void SS_send_data(int digit_pos, int val)
+{
+	if (digit_pos < 8)
+	{
+	SS_SPI_Transmit(0x09, ~(1 << digit_pos)); //turn off decode mode for the digit
+	SS_SPI_Transmit((uint8_t)digit_pos, (uint8_t)val);  //transmit data to digit's register
+	}
+	
 }
 
 void SS_clear()

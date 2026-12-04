@@ -18,13 +18,16 @@ volatile int Hint = 0;
 int state = 0;
 volatile int game_time = 300;  //game time in seconds
 int encoder_pos = 0;
+int last_encoder_pos = 0;
 volatile int time_update = 0;
+
+volatile int loading_bar_update = 0;
+uint8_t loading_bar[6];
+int barpos = 0;
 
 int main()
 {
 	main_setup();
-	//move large motor to lock pos
-	//move small motor to 180 deg
 	//Neopixels off
 	SS_clear(); //clear the seven segment
 	intro();  //show intro sequence on lcd
@@ -36,10 +39,19 @@ int main()
 		switch (state)
 		{
 			case 0: //wait for start
+				//move large motor to lock pos
+				//move small motor to 0 deg at hall effect
+				if (!HE_int)
+				{
+					SM_wave(SM_SPEED, 1, 4);
+				}
+				
+			
 				if (Start)
 				{
 					state = 1;
 					Start = 0;
+					HE_int = 0;
 				}
 
 				break; 
@@ -53,7 +65,7 @@ int main()
 				//begin 5 min timer
 				game_time = 300;
 				update_game_time();  //show the time
-				TIM13 -> CR1 = 0x1;
+				TIM13 -> CR1 = 0x1;  //begin counting
 
 				state = 2;
 				break;
@@ -65,13 +77,22 @@ int main()
 					update_game_time();
 					time_update = 0;  //reset interrupt flag
 				}
+				last_encoder_pos = encoder_pos;
 				encoder_pos = TIM1->CNT;  //read encoder value
+				if (encoder_pos > 21)
+				{
+					encoder_pos = 21;
+				}
+				else if (encoder_pos < 0)
+				{
+					encoder_pos = 0;
+				}
 				
-
-						//write to motor
-						//SM_wave(SM_speed, encoder_change, abs(encoder_change));
+				//write to motor
+				int change = encoder_pos - last_encoder_pos;
+				SM_wave(SM_SPEED, change, abs(change));
 			
-						if (encoder_pos > 100 && encoder_pos < 104)
+						if (encoder_pos > 11 && encoder_pos < 15)
 						{
 						//write all green to leds
 							if (Confirm)
@@ -96,14 +117,62 @@ int main()
 				//led off
 				Fill_Screen(GRAY);
 				Draw_String_Size(100, 100, "Vector placed a laser across the control center, find the correct distance away from the sensor to deactivate!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+			
+				//Use TIM13 CH1 for 416 ms count for loading bar
+				TIM13->SR = ~0x2;  //clear any CC1 pending
+				TIM13->DIER |= 0x2;  //enable CC1 interrupt
 			break;
 			
 			case 4: //puzzle2
+				
 				if (time_update)
 				{
+					SS_clear();
 					update_game_time();
 					time_update = 0;  //reset interrupt flag
 				}
+				
+				int dist = sonar_read_distance();
+				if (loading_bar_update)
+				{
+					loading_bar_update = 0;
+					if (dist < 11.5 && dist > 8.5)
+					{
+						loading_bar[barpos] = 0x1;  //segment G
+						barpos++;
+					}
+					else
+					{
+						//set all to segment D
+						loading_bar[0] = 0x8;
+						loading_bar[1] = 0x8;
+						loading_bar[2] = 0x8;
+						loading_bar[3] = 0x8;
+						loading_bar[4] = 0x8;
+						loading_bar[5] = 0x8;
+						barpos = 0;
+					}
+					
+					SS_clear();
+					SS_send_data(6, loading_bar[0]);
+					SS_send_data(5, loading_bar[1]);
+					SS_send_data(4, loading_bar[2]);
+					SS_send_data(3, loading_bar[3]);
+					SS_send_data(2, loading_bar[4]);
+					SS_send_data(1, loading_bar[5]);
+					
+					if (barpos > 4)  //success
+					{
+						//blink green led
+						Draw_String_Size(100, 100, "Laser defeated!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+						state = 5;  
+					}
+				}
+				else
+				{
+					
+				}
+				
 				
 				
 			break;
@@ -157,6 +226,9 @@ void main_setup()
 	TIM13 -> PSC = 16000-1; 
 	TIM13 -> ARR = 1000-1; //1000 ms = 1 s
 	TIM13 -> CNT = 0;
+	TIM13 -> CCMR1 = 0x10;  //output compare on CH1
+	TIM13 -> CCER = 0x1;  //enable CH1
+	TIM13 -> CCR1 = 417;  //value for puzzle2 delay
 	TIM13 -> EGR |= 0x1; //reinitialize
 	TIM13 -> SR = ~0x1; //clear flag
 	TIM13 -> DIER |= 0x1;  //update interrupt
@@ -173,6 +245,12 @@ void TIM8_UP_TIM13_IRQHandler()
 		(void)TIM13->SR;
 		time_update = 1;
 		game_time--; //decrement game clock seconds
+	}
+	else if (TIM13 -> SR & 0x2)
+	{
+		TIM13 -> SR = ~0x2;
+		(void)TIM13->SR;
+		loading_bar_update = 1;
 	}
 }
 
