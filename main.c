@@ -17,13 +17,21 @@ volatile int Hint = 0;
 
 int state = 0;
 volatile int game_time = 300;  //game time in seconds
+char str[100];
+
 int encoder_pos = 0;
 int last_encoder_pos = 0;
 volatile int time_update = 0;
 
+float distance = 0;
 volatile int loading_bar_update = 0;
 uint8_t loading_bar[6];
 int barpos = 0;
+
+int p3_code[4];
+int key_pressed = 0;
+int guess[4];
+int cnt = 0;
 
 int main()
 {
@@ -31,11 +39,20 @@ int main()
 	//Neopixels off
 	SS_clear(); //clear the seven segment
 	intro();  //show intro sequence on lcd
+	LM_wave(LM_SPEED, 1, 18);
+	delayMS(5000);
+	LM_wave(LM_SPEED, -1, 18);
 	
-	
-
 	while (1)
 	{
+		//update time
+		if (time_update)
+		{
+			SS_clear();
+			update_game_time();
+			time_update = 0;  //reset interrupt flag
+		}
+		
 		switch (state)
 		{
 			case 0: //wait for start
@@ -43,8 +60,10 @@ int main()
 				//move small motor to 0 deg at hall effect
 				if (!HE_int)
 				{
-					SM_drive(SM_SPEED, -1, 4);
+					//SM_drive(SM_SPEED, -1, 4);
 				}
+				
+				//SM_drive(SM_SPEED, -1, 10);
 				
 			
 				if (Start)
@@ -58,7 +77,7 @@ int main()
 
 			case 1: //puzzle 1 setup
 				Fill_Screen(GRAY);  //clear lcd
-				Draw_String_Size(100, 100, "Vector jammed my distress signal! Sweep through the frequency spectrum to find it!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				Draw_String_Size(10, 10, "Vector jammed my distress signal! Sweep through the frequency spectrum to find it!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 				//show timer on 7 seg
 				//LEDs off
 
@@ -71,17 +90,12 @@ int main()
 				break;
 
 			case 2: //Puzzle 1 - 
-				//update time
-				if (time_update)
-				{
-					update_game_time();
-					time_update = 0;  //reset interrupt flag
-				}
+				
 				last_encoder_pos = encoder_pos;
 				encoder_pos = TIM1->CNT;  //read encoder value
-				if (encoder_pos > 21)
+				if (encoder_pos > 100)
 				{
-					encoder_pos = 21;
+					encoder_pos = 100;
 				}
 				else if (encoder_pos < 0)
 				{
@@ -92,13 +106,17 @@ int main()
 				int change = encoder_pos - last_encoder_pos;
 				SM_drive(SM_SPEED, change, abs(change));
 			
-						if (encoder_pos > 11 && encoder_pos < 15)
+						if (encoder_pos > 49 && encoder_pos < 55)
 						{
 						//write all green to leds
 							if (Confirm)
 							{
 								Draw_String_Size(100, 100, "Signal Locked!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
-					
+								TIM13->CR1 &= ~0x1;  //pause game timer
+								TIM13->SR = ~0x1;
+								SS_send_digit(7, 0xA, 0);
+								SS_send_digit(6, 0xA, 0);
+								SS_send_digit(5, 0xA, 0);
 								state = 3;
 								Confirm = 0;
 							}
@@ -108,7 +126,9 @@ int main()
 						//write to led
 						//add more leds as we get closer
 							if (Confirm) //ignore incorrect attempt
+							{
 								Confirm = 0;
+							}
 				}
 			
 				break;
@@ -121,22 +141,17 @@ int main()
 				//Use TIM13 CH1 for 416 ms count for loading bar
 				TIM13->SR = ~0x2;  //clear any CC1 pending
 				TIM13->DIER |= 0x2;  //enable CC1 interrupt
+				TIM13->CR1 |= 0x1;
+				state = 4;
 			break;
 			
 			case 4: //puzzle2
 				
-				if (time_update)
-				{
-					SS_clear();
-					update_game_time();
-					time_update = 0;  //reset interrupt flag
-				}
-				
-				int dist = sonar_read_distance();
 				if (loading_bar_update)
 				{
+					distance = sonar_read_distance();
 					loading_bar_update = 0;
-					if (dist < 11.5 && dist > 8.5)
+					if (distance < 11.5 && distance > 8.5)
 					{
 						loading_bar[barpos] = 0x1;  //segment G
 						barpos++;
@@ -153,13 +168,15 @@ int main()
 						barpos = 0;
 					}
 					
-					SS_clear();
+					//SS_clear();
+					SS_send_data(7, 0x00);
 					SS_send_data(6, loading_bar[0]);
 					SS_send_data(5, loading_bar[1]);
 					SS_send_data(4, loading_bar[2]);
 					SS_send_data(3, loading_bar[3]);
 					SS_send_data(2, loading_bar[4]);
 					SS_send_data(1, loading_bar[5]);
+					SS_send_data(0, 0x00);
 					
 					if (barpos > 4)  //success
 					{
@@ -170,12 +187,97 @@ int main()
 				}
 				else
 				{
+					//need some sort of delay
+				}
+			break;
+				
+			case 5: //set up puzzle 3
+				//LEDs off
+				Fill_Screen(GRAY);
+				Draw_String_Size(100, 100, "Enter 4-digit Deactivation code to release KrugMinion and KandalaftMinion", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				Draw_String_Size(80, 100, "[ _ _ _ _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				cnt = 0;
+				
+			
+				state = 6;
+			break;
+			
+			case 6: //puzzle 3
+				key_pressed = read_keypad();
+				if (key_pressed && cnt < 4)
+				{
+					if (key_pressed == 11)
+						guess[cnt] = 0;
+					else if (key_pressed < 10)
+					{
+						guess[cnt] = key_pressed;
+					}
+					else
+						continue;
 					
+					//buzzer sound
+					
+					switch (cnt) {
+						case 0: 
+							Draw_String_Size(200, 100,  "[ * _ _ _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+						break;
+						case 1:
+							Draw_String_Size(200, 100,  "[ * * _ _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+						break;
+						case 2:
+							Draw_String_Size(200, 100,  "[ * * * _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+						break;
+						case 3:
+							Draw_String_Size(200, 100,  "[ * * * * ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+						break;
+					}
+					cnt++;
 				}
 				
-				
-				
+				if (Confirm && cnt == 4)
+				{
+					int correct = 1;
+					for (int n = 0; n < 3; n++)
+					{
+						if (guess[n] != p3_code[n])
+						{
+							correct = 0;
+						}
+					}
+					if (!correct)
+					{
+						//flash LED red
+							//show Vector
+							Draw_String_Size(200, 60,  "OH YEAH!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+							delayMS(1000);
+							state = 5;
+							continue;
+					}
+					else
+					{
+						Draw_String_Size(100, 100,  "Correct!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+						state = 7;
+					}
+				}
 			break;
+				
+			case 7:
+				TIM13->CR1 &= ~0x1; //Stop the timer
+			
+				//display victory screen
+				//Move big motor to unlock pos
+				
+				if (Reset)
+				{
+					SS_clear();
+					Fill_Screen(GRAY);
+					state = 0;
+				}
+			
+			break;
+			
+							
+						
 		}
 	}
 }
@@ -185,20 +287,25 @@ void update_game_time()
 	SS_send_digit(7, (game_time / 60), 1);
 	SS_send_digit(6, ((game_time % 60) / 10), 0);
 	SS_send_digit(5, ((game_time % 60) % 10), 0);
+	SS_send_digit(4, 0xF, 0);
+	SS_send_digit(3, 0xF, 0);
+	SS_send_digit(2, 0xF, 0);
+	SS_send_digit(1, 0xF, 0);
+	SS_send_digit(0, 0xF, 0);
 }
 void intro()
 {
 	//show Gru picture
-	Rotate_Display(1);  //rotate to landscape
-	Draw_String_Size(50, 50, "KrugMinion and KandalaftMinion have been stolen by Vector! You must help save them!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+	Draw_String_Size(10, 10, "KrugMinion and KandalaftMinion have been stolen by Vector! You must help save them!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 
 	//show any other pics
-	Draw_String_Size(200, 200, "Press START", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+	Draw_String_Size(50, 150, "Press START", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 }
 
 void main_setup()
 {
 	Display_Init(); //set up LCD
+	Rotate_Display(1);  //rotate to landscape
 	// Splash screen
 	Draw_Bitmap((TFT_WIDTH - jeff->width) / 2, (TFT_HEIGHT - jeff->height) / 2,
                 jeff);
@@ -220,6 +327,11 @@ void main_setup()
 	Rotary_Encoder_Init();
 
 	SM_setup(); //Small motor
+	
+	p3_code[0] = 2;
+	p3_code[1] = 0;
+	p3_code[2] = 1;
+	p3_code[3] = 0;
 	
 	//Game timer setup
 	RCC -> APB1ENR |= 0x80; //TIM13

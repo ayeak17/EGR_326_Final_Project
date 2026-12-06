@@ -1,6 +1,6 @@
 #include "small_motor.h"
 
-//PA9-12
+//PA7,10-12
 
 void SM_drive(int step_time, int dir, int steps)
 {

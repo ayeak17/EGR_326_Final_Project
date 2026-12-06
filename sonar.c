@@ -3,6 +3,8 @@
 volatile int edge = 0;
 volatile int rise = 0;
 volatile int fall = 0;
+float dist = 0;
+int echo = 0;
 
 void sonar_setup()
 {
@@ -49,10 +51,8 @@ void TIM5_IRQHandler(void)
 		fall = TIM5->CCR1;
 }
 
-int sonar_read_distance(void)
+float sonar_read_distance(void)
 {
-	static float dist = 0;
-	static int echo;
 	if (edge) 
 		{
 			//calculating distance

@@ -1,5 +1,7 @@
 #include "seven_segment.h"
 
+static uint8_t decode_reg;  //tracking register
+
 void SS_spi_init()
 {
 	RCC->AHB1ENR |= 0x2;  //enable GPIOB
@@ -15,7 +17,8 @@ void SS_spi_init()
 	SS_SPI_Enable();
 	uint8_t reg = 0x09;  //decode mode register
 	uint8_t data = 0xFF;  //decode on all
-	SS_SPI_Transmit(reg, data);
+	decode_reg = data;
+	SS_SPI_Transmit(reg, decode_reg);
 	
 	reg = 0x0A;  //intensity register
 	data = 0x07;
@@ -72,7 +75,8 @@ void SS_send_digit(int digit_pos, int val, int dp)
 		val |= 0x80;
 	if (digit_pos < 8 && val > -1)
 	{
-		SS_SPI_Transmit(0x09, (1 << digit_pos)); //set decode mode on
+		decode_reg |= (1U << (uint8_t)digit_pos);
+		SS_SPI_Transmit(0x09, decode_reg); //set decode mode on
 		SS_SPI_Transmit((uint8_t)digit_pos+1, (uint8_t)val);
 	}
 }
@@ -83,8 +87,9 @@ void SS_send_data(int digit_pos, int val)
 {
 	if (digit_pos < 8)
 	{
-	SS_SPI_Transmit(0x09, ~(1 << digit_pos)); //turn off decode mode for the digit
-	SS_SPI_Transmit((uint8_t)digit_pos, (uint8_t)val);  //transmit data to digit's register
+	decode_reg &= ~(1U << (uint8_t)digit_pos);
+	SS_SPI_Transmit(0x09, decode_reg); //turn off decode mode for the digit
+	SS_SPI_Transmit((uint8_t)digit_pos+1, (uint8_t)val);  //transmit data to digit's register
 	}
 	
 }

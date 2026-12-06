@@ -3,7 +3,7 @@
 void keypad_setup()
 {
 	RCC -> AHB1ENR |= 0x4; //GPIOC
-	GPIOC -> MODER &= ~0xFFFFFFF; //keypad inputs
+	GPIOC -> MODER &= ~0x3FFF; //keypad inputs
 	GPIOC -> PUPDR |= 0x55; //pull up on rows
 }
 

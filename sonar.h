@@ -5,7 +5,7 @@
 #include <stdio.h>
 
 void sonar_setup(void);
-int sonar_read_distance(void);
+float sonar_read_distance(void);
 
 
 #endif
