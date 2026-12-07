@@ -23,5 +23,6 @@ void GPIO_setup()
 	EXTI->FTSR |= 0x9C00; //set falling edge
 			    
 	NVIC_EnableIRQ(EXTI15_10_IRQn);
+	
 	__enable_irq();
 }

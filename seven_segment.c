@@ -31,6 +31,10 @@ void SS_spi_init()
 	reg = 0x0C; //shutdown register
 	data = 0x01;  //normal mode
 	SS_SPI_Transmit(reg, data);
+	
+	reg = 0x0F;  //display test
+	data = 0x00;
+	SS_SPI_Transmit(reg, data);
 }
 
 void SS_SPI_Disable(void)

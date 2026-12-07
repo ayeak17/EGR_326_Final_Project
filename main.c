@@ -36,21 +36,29 @@ int cnt = 0;
 int main()
 {
 	main_setup();
-	//Neopixels off
-	SS_clear(); //clear the seven segment
-	intro();  //show intro sequence on lcd
-	LM_wave(LM_SPEED, 1, 18);
-	delayMS(5000);
-	LM_wave(LM_SPEED, -1, 18);
+	reset();  //set up for round
+	
+	
+	//delayMS(5000);
+	//LM_wave(LM_SPEED, -1, 18);
 	
 	while (1)
 	{
 		//update time
 		if (time_update)
 		{
+			time_update = 0;  //reset interrupt flag
 			SS_clear();
 			update_game_time();
-			time_update = 0;  //reset interrupt flag
+			
+			if (game_time == 0)
+			{
+				//red led on
+				TIM13->CR1 &= ~0x1;
+				Draw_String_Size(150, 120, "Failure", RED, WHITE, 2, &font_ubuntu_mono_24);
+				Draw_String_Size(150, 180, "Press RESET", RED, WHITE, 1, &font_ubuntu_mono_24);
+				state = -1;
+			}
 		}
 		
 		switch (state)
@@ -136,7 +144,7 @@ int main()
 			case 3:  //set up puzzle 2
 				//led off
 				Fill_Screen(GRAY);
-				Draw_String_Size(100, 100, "Vector placed a laser across the control center, find the correct distance away from the sensor to deactivate!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				Draw_String_Size(10, 10, "Vector placed a laser across the control center, find the correct distance away from the sensor to deactivate!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 			
 				//Use TIM13 CH1 for 416 ms count for loading bar
 				TIM13->SR = ~0x2;  //clear any CC1 pending
@@ -182,23 +190,26 @@ int main()
 					{
 						//blink green led
 						Draw_String_Size(100, 100, "Laser defeated!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+						TIM13->CR1 &= ~0x1;  //pause game timer
+						TIM13->SR = ~0x1;
+						TIM13->DIER &= ~0x2;
+						SS_send_digit(7, 0xA, 0);
+						SS_send_digit(6, 0xA, 0);
+						SS_send_digit(5, 0xA, 0);
 						state = 5;  
 					}
 				}
-				else
-				{
-					//need some sort of delay
-				}
+				
 			break;
 				
 			case 5: //set up puzzle 3
 				//LEDs off
 				Fill_Screen(GRAY);
-				Draw_String_Size(100, 100, "Enter 4-digit Deactivation code to release KrugMinion and KandalaftMinion", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				Draw_String_Size(10, 10, "Enter 4-digit Deactivation code to release KrugMinion and KandalaftMinion", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 				Draw_String_Size(80, 100, "[ _ _ _ _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				TIM13->CR1 |= 0x1;
 				cnt = 0;
 				
-			
 				state = 6;
 			break;
 			
@@ -219,19 +230,25 @@ int main()
 					
 					switch (cnt) {
 						case 0: 
-							Draw_String_Size(200, 100,  "[ * _ _ _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+							Draw_String_Size(80, 100,  "[ * _ _ _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 						break;
 						case 1:
-							Draw_String_Size(200, 100,  "[ * * _ _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+							Draw_String_Size(80, 100,  "[ * * _ _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 						break;
 						case 2:
-							Draw_String_Size(200, 100,  "[ * * * _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+							Draw_String_Size(80, 100,  "[ * * * _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 						break;
 						case 3:
-							Draw_String_Size(200, 100,  "[ * * * * ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+							Draw_String_Size(80, 100,  "[ * * * * ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 						break;
 					}
 					cnt++;
+				}
+				
+				if (Hint)
+				{
+					Draw_String_Size(10, 200,  "HINT: Vector's favorite year: 201_", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+					game_time -= 15;
 				}
 				
 				if (Confirm && cnt == 4)
@@ -265,21 +282,60 @@ int main()
 				TIM13->CR1 &= ~0x1; //Stop the timer
 			
 				//display victory screen
+				Fill_Screen(GREEN);
+				Draw_String_Size(10, 10,  "KrugMinion and KandalaftMinion have been saved!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 				//Move big motor to unlock pos
+			
+				state = 8;
+			break;
 				
+			case 8:
 				if (Reset)
 				{
-					SS_clear();
-					Fill_Screen(GRAY);
+					reset();
 					state = 0;
 				}
-			
 			break;
 			
-							
-						
+			default:  //timeout
+				if (Reset)
+				{
+					reset();
+					state = 0;
+					
+				}
+			break;					
 		}
 	}
+}
+
+void reset()
+{
+	//Neopixels off
+	SS_clear();
+	Fill_Screen(YELLOW);
+	intro();  //show intro sequence on lcd
+	Reset = 0;
+	Confirm = 0;
+	Start = 0;
+	Hint = 0;
+	game_time = 300;
+	encoder_pos = 0;
+	last_encoder_pos = 0;
+	time_update = 0;
+	distance = 0;
+	loading_bar_update = 0;
+	barpos = 0;
+	guess[0] = -1;
+	guess[1] = -1;
+	guess[2] = -1;
+	guess[3] = -1;
+	key_pressed = 0;
+	cnt = 0;
+	
+	
+	//lock door
+	//LM_wave(LM_SPEED, 1, 18);
 }
 
 void update_game_time()
@@ -310,7 +366,6 @@ void main_setup()
 	Draw_Bitmap((TFT_WIDTH - jeff->width) / 2, (TFT_HEIGHT - jeff->height) / 2,
                 jeff);
 	delayMS(4000);
-	Fill_Screen(GRAY);
 
 	SS_spi_init();	//set up seven segment
 
@@ -380,14 +435,14 @@ void EXTI15_10_IRQHandler()
 {
 	for (volatile int i = 0; i < 30000; i++); // delay
 	
-	if (GPIOB->IDR & 0x400)
+	if ((GPIOB->IDR & 0x400) == 0)
 		Reset = 1;
-	if (GPIOC->IDR & 0x800)
+	if ((GPIOC->IDR & 0x800) == 0)
 		Confirm = 1;
-	if (GPIOC->IDR & 0x1000)
+	if ((GPIOC->IDR & 0x1000) == 0)
 		Start = 1;
-	if (GPIOA->IDR & 0x8000)
+	if ((GPIOA->IDR & 0x8000) == 0)
 		Hint = 1;
 	
-    	EXTI->PR = 0x9C00;
+  EXTI->PR = 0x9C00;
 }
