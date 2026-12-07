@@ -59,5 +59,6 @@ void reset();
 //Buzzer
 
 //Neopixel
+#include "neopixel.h"
 
 #endif

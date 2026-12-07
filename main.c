@@ -39,8 +39,7 @@ int main()
 	reset();  //set up for round
 	
 	
-	//delayMS(5000);
-	//LM_wave(LM_SPEED, -1, 18);
+	//LM_wave(LM_SPEED, -1, 18);  //unlock
 	
 	while (1)
 	{
@@ -382,6 +381,8 @@ void main_setup()
 	Rotary_Encoder_Init();
 
 	SM_setup(); //Small motor
+	
+	Neopixel_Init();
 	
 	p3_code[0] = 2;
 	p3_code[1] = 0;
