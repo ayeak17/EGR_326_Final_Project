@@ -22,6 +22,7 @@ void main_setup(void);
 void intro(void);
 void update_game_time();
 void reset();
+int map(int x, int in_min, int in_max, int out_min, int out_max);
 
 //GPIO
 #include "gpio.h"

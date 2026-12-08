@@ -22,6 +22,8 @@ char str[100];
 int encoder_pos = 0;
 int last_encoder_pos = 0;
 volatile int time_update = 0;
+volatile int led_update = 0;
+int fstate = 0;
 
 float distance = 0;
 volatile int loading_bar_update = 0;
@@ -38,6 +40,7 @@ int main()
 	main_setup();
 	reset();  //set up for round
 	
+	
 	while (1)
 	{
 		//update time
@@ -49,7 +52,8 @@ int main()
 			
 			if (game_time == 0)
 			{
-				//red led on
+				Neopixel_write_8(255,0,0);
+				
 				TIM13->CR1 &= ~0x1;
 				Draw_String_Size(150, 120, "Failure", RED, WHITE, 2, &font_ubuntu_mono_24);
 				Draw_String_Size(150, 180, "Press RESET", RED, WHITE, 1, &font_ubuntu_mono_24);
@@ -81,15 +85,15 @@ int main()
 				break; 
 
 			case 1: //puzzle 1 setup
-				Fill_Screen(GRAY);  //clear lcd
+				Fill_Screen(YELLOW);  //clear lcd
 				Draw_String_Size(10, 10, "Vector jammed my distress signal! Sweep through the frequency spectrum to find it!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
-				//show timer on 7 seg
-				//LEDs off
+				Neopixel_clear(); //LEDs off
 
 				//begin 5 min timer
 				game_time = 300;
 				update_game_time();  //show the time
 				TIM13 -> CR1 = 0x1;  //begin counting
+				TIM12 -> DIER |= 0x1;
 
 				state = 2;
 				break;
@@ -109,11 +113,33 @@ int main()
 				
 				//write to motor
 				int change = encoder_pos - last_encoder_pos;
+				int delta = abs(52 - encoder_pos);
+				TIM12->ARR = map(delta, 0, 52, 20, 500);
+				if (TIM12->CNT > TIM12->ARR)
+					TIM12->CNT = 0;
+				
 				SM_drive(SM_SPEED, change, abs(change));
+
+				if (led_update)
+				{
+					led_update = 0;
+					if (fstate)
+					{
+						fstate = 0;
+						Neopixel_clear();
+					}
+					else
+					{
+						fstate = 1;
+						Neopixel_write_8(255,255,0);
+					}
+				}
 			
 						if (encoder_pos > 49 && encoder_pos < 55)
 						{
 						//write all green to leds
+							Neopixel_write_8(0, 255, 0);
+							Neopixel_write_8(255,255,0);
 							if (Confirm)
 							{
 								Draw_String_Size(100, 100, "Signal Locked!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
@@ -128,8 +154,6 @@ int main()
 						}
 						else
 						{
-						//write to led
-						//add more leds as we get closer
 							if (Confirm) //ignore incorrect attempt
 							{
 								Confirm = 0;
@@ -139,7 +163,7 @@ int main()
 				break;
 				
 			case 3:  //set up puzzle 2
-				//led off
+				Neopixel_clear(); //led off
 				Fill_Screen(GRAY);
 				Draw_String_Size(10, 10, "Vector placed a laser across the control center, find the correct distance away from the sensor to deactivate!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 			
@@ -200,7 +224,7 @@ int main()
 			break;
 				
 			case 5: //set up puzzle 3
-				//LEDs off
+				Neopixel_clear(); //LEDs off
 				Fill_Screen(GRAY);
 				Draw_String_Size(10, 10, "Enter 4-digit Deactivation code to release KrugMinion and KandalaftMinion", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 				Draw_String_Size(80, 100, "[ _ _ _ _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
@@ -319,7 +343,7 @@ int main()
 
 void reset()
 {
-	//Neopixels off
+	Neopixel_clear();
 	SS_clear();
 	Fill_Screen(YELLOW);
 	intro();  //show intro sequence on lcd
@@ -378,6 +402,15 @@ void intro()
 	Draw_String_Size(50, 150, "Press START", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 }
 
+int map(int x, int in_min, int in_max, int out_min, int out_max)
+{
+	if (x < in_max && x > in_min)
+	{
+		return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
+	}
+	return -1;
+}
+
 void main_setup()
 {
 	Display_Init(); //set up LCD
@@ -412,8 +445,20 @@ void main_setup()
 	p3_code[2] = 1;
 	p3_code[3] = 0;
 	
+	RCC -> APB1ENR |= 0xC0; //TIM12,13
+	
+	//LED Timer setup
+	TIM12 -> PSC = 16000-1;  //tick = 1ms
+	TIM12 -> ARR = 500;
+	TIM12 -> CNT = 0;
+	//TIM12 -> CCMR1 = 0x60; //PWM on CH1
+	//TIM12 -> CCER = 0x1;  //enable CH1
+	TIM12 -> CCR1 = 20;   //50% duty cycle
+	TIM12 -> EGR |= 0x1; //reinitialize
+	TIM12 -> SR = ~0x1; //clear flag
+	TIM12 -> CR1 |= 0x1;  //start
+	
 	//Game timer setup
-	RCC -> APB1ENR |= 0x80; //TIM13
 	TIM13 -> PSC = 16000-1; 
 	TIM13 -> ARR = 1000-1; //1000 ms = 1 s
 	TIM13 -> CNT = 0;
@@ -425,7 +470,18 @@ void main_setup()
 	TIM13 -> DIER |= 0x1;  //update interrupt
 
 	NVIC_EnableIRQ(TIM8_UP_TIM13_IRQn);
+	NVIC_EnableIRQ(TIM8_BRK_TIM12_IRQn);
 	
+}
+
+void TIM8_BRK_TIM12_IRQHandler()
+{
+	if (TIM12 -> SR & 0x1)
+	{
+		TIM12 -> SR = ~0x1;
+		(void)TIM12->SR;
+		led_update = 1;
+	}
 }
 
 void TIM8_UP_TIM13_IRQHandler()
@@ -443,6 +499,7 @@ void TIM8_UP_TIM13_IRQHandler()
 		(void)TIM13->SR;
 		loading_bar_update = 1;
 	}
+	
 }
 
 void EXTI4_IRQHandler()

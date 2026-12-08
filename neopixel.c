@@ -13,8 +13,9 @@ void Neopixel_Init(void)
 	RCC->APB1ENR |= 0x4; //TIM4
 	RCC->APB2ENR |= 0x4000;  //syscfg
 
-	GPIOB->MODER |= 0x8000;  //PB7
+	GPIOB->MODER |= 0x8001;  //PB7
 	GPIOB->AFR[0] |= 0x20000000;
+	GPIOB->BSRR |= 0x10000;
 
 	TIM4 -> PSC = 0;   //no prescaler needed - each tick 62.5ns
 	TIM4 -> ARR = 19;  //period of 1250ns (1.25us)
@@ -124,7 +125,7 @@ void Neopixel_write_position(int pos, uint8_t r, uint8_t g, uint8_t b)
 
 void Neopixel_clear()
 {
-	//GPIOB->BSRR |= 0x10000;
+	GPIOB->BSRR |= 0x1;
 	for (int n = 0; n < 8; n++)
 	{
 		color_reg[n] = 0;
@@ -134,7 +135,7 @@ void Neopixel_clear()
 		Neopixel_write_color(0,0,0);
 	}
 	Neopixel_reset();
-	//GPIOB->BSRR |= 0x1;
+	GPIOB->BSRR |= 0x10000;
 }
 
 
