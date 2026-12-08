@@ -38,9 +38,6 @@ int main()
 	main_setup();
 	reset();  //set up for round
 	
-	
-	//LM_wave(LM_SPEED, -1, 18);  //unlock
-	
 	while (1)
 	{
 		//update time
@@ -63,15 +60,16 @@ int main()
 		switch (state)
 		{
 			case 0: //wait for start
-				//move large motor to lock pos
 				//move small motor to 0 deg at hall effect
 				if (!HE_int)
 				{
-					//SM_drive(SM_SPEED, -1, 4);
+					SM_drive(SM_SPEED, -1, 8);
 				}
 				
-				//SM_drive(SM_SPEED, -1, 10);
-				
+				if (HE_int)
+				{
+					NVIC_DisableIRQ(EXTI4_IRQn); //disable hall effect interrupt
+				}
 			
 				if (Start)
 				{
@@ -277,13 +275,24 @@ int main()
 				}
 			break;
 				
-			case 7:
+			case 7:  //victory
 				TIM13->CR1 &= ~0x1; //Stop the timer
 			
 				//display victory screen
 				Fill_Screen(GREEN);
 				Draw_String_Size(10, 10,  "KrugMinion and KandalaftMinion have been saved!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				uint16_t best_time = EEPROM_read_best();
+				if (game_time < best_time)
+				{
+					Draw_String_Size(10, 50,  "New best time!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+					EEPROM_write_best(game_time);
+				}
 				//Move big motor to unlock pos
+				if (EEPROM_read_lock_pos())
+				{
+					LM_wave(LM_SPEED, -1, 18);
+					EEPROM_write_lock_pos(0);  //unlocked
+				}
 			
 				state = 8;
 			break;
@@ -332,9 +341,16 @@ void reset()
 	key_pressed = 0;
 	cnt = 0;
 	
+	//move dial off of hall effect
+	SM_drive(SM_SPEED, 1, 10);
+	NVIC_EnableIRQ(EXTI4_IRQn);  //re-enable hall effect intrpt
 	
 	//lock door
-	//LM_wave(LM_SPEED, 1, 18);
+	if (!EEPROM_read_lock_pos())
+	{
+		LM_wave(LM_SPEED, 1, 18);
+		EEPROM_write_lock_pos(1);  //locked
+	}
 }
 
 void update_game_time()
@@ -352,6 +368,11 @@ void intro()
 {
 	//show Gru picture
 	Draw_String_Size(10, 10, "KrugMinion and KandalaftMinion have been stolen by Vector! You must help save them!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+	
+	//Show stored best time
+	uint16_t best = EEPROM_read_best();
+	sprintf(str, "Best Time: %d:%d%d", (best/60), ((best % 60) / 10), ((best % 60) % 10));
+	Draw_String_Size(50, 120, str, WHITE, BLACK, 1, &font_ubuntu_mono_24);
 
 	//show any other pics
 	Draw_String_Size(50, 150, "Press START", WHITE, BLACK, 1, &font_ubuntu_mono_24);
@@ -383,6 +404,8 @@ void main_setup()
 	SM_setup(); //Small motor
 	
 	Neopixel_Init();
+	
+	EEPROM_setup();
 	
 	p3_code[0] = 2;
 	p3_code[1] = 0;
@@ -425,7 +448,7 @@ void TIM8_UP_TIM13_IRQHandler()
 void EXTI4_IRQHandler()
 {
 	for (volatile int i = 0; i < 30000; i++); // delay
-	if (GPIOA->IDR & 0x10)
+	if ((GPIOA->IDR & 0x10) == 0)
 	{
 		HE_int = 1;
 	}

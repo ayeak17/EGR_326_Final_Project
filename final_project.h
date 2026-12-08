@@ -55,6 +55,7 @@ void reset();
 #include "rotary_encoder.h"
 
 //EEPROM
+#include "eeprom.h"
 
 //Buzzer
 
