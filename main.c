@@ -78,6 +78,7 @@ int main()
 			
 				if (Start)
 				{
+					write_buzzer(4000, 10);
 					state = 1;
 					Start = 0;
 					HE_int = 0;
@@ -167,6 +168,7 @@ int main()
 							Neopixel_write_8(255,255,0);
 							if (Confirm)
 							{
+								write_buzzer(4000, 10);
 								Draw_String_Size(80, 100, "Signal Locked!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 								TIM13->CR1 &= ~0x1;  //pause game timer
 								TIM13->SR = ~0x1;
@@ -243,6 +245,7 @@ int main()
 						SS_send_digit(6, 0xA, 0);
 						SS_send_digit(5, 0xA, 0);
 						Confirm = 0;
+						Hint = 0;
 						state = 5;  
 					}
 				}
@@ -275,6 +278,7 @@ int main()
 						continue;
 					
 					//buzzer sound
+					write_buzzer(4000, 10);
 					
 					switch (cnt) {
 						case 0: 
@@ -296,6 +300,7 @@ int main()
 				if (Hint)
 				{
 					Hint = 0;
+					write_buzzer(4000, 10);
 					Draw_String_Size(0, 150,  "HINT: Vector's favorite year: 201_", BLUE, YELLOW, 1, &font_ubuntu_mono_24);
 					game_time -= 15;
 				}
@@ -303,6 +308,7 @@ int main()
 				if (Confirm && cnt == 4)
 				{
 					Confirm = 0;
+					write_buzzer(4000, 10);
 					int correct = 1;
 					for (int n = 0; n < 4; n++)
 					{
@@ -368,6 +374,7 @@ int main()
 				if (Reset)
 				{
 					Reset = 0;
+					write_buzzer(4000, 10);
 					reset();
 					state = 0;
 				}
@@ -378,6 +385,7 @@ int main()
 				if (Reset)
 				{
 					Reset = 0;
+					write_buzzer(4000, 10);
 					reset();
 					state = 0;
 					
@@ -489,6 +497,8 @@ void main_setup()
 	Neopixel_Init();
 	
 	EEPROM_setup();
+	
+	Buzzer_init();
 	
 	p3_code[0] = 2;
 	p3_code[1] = 0;
