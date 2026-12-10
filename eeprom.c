@@ -23,8 +23,9 @@ int EEPROM_read_lock_pos()
 
 void EEPROM_write_best(uint16_t btime)
 {
-	I2C1_byteWrite(EEPROM_ADDR_FIXED, 0x2, (uint8_t)btime);
-	I2C1_byteWrite(EEPROM_ADDR_FIXED, 0x4, (uint8_t)(btime >> 8));
+	I2C1_byteWrite(EEPROM_ADDR_FIXED, 0x2, (char)btime);
+	delayMS(1);
+	I2C1_byteWrite(EEPROM_ADDR_FIXED, 0x4, (char)(btime >> 8));
 }
 void EEPROM_write_lock_pos(uint8_t p)
 {

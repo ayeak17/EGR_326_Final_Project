@@ -54,7 +54,9 @@ int main()
 			{
 				Neopixel_write_8(255,0,0);
 				TIM13->CR1 &= ~0x1;
-				Draw_String_Size(150, 120, "Failure", RED, WHITE, 2, &font_ubuntu_mono_24);
+				Draw_Bitmap(30, 30,
+                fail);
+				Draw_String_Size(100, 120, "GAME OVER", RED, WHITE, 2, &font_ubuntu_mono_24);
 				Draw_String_Size(150, 180, "Press RESET", RED, WHITE, 1, &font_ubuntu_mono_24);
 				state = -1;
 			}
@@ -79,13 +81,37 @@ int main()
 					state = 1;
 					Start = 0;
 					HE_int = 0;
+					Confirm = 0;
+					Reset = 0;
+					Hint = 0;
 				}
+				
+				if (Reset)
+				{
+					if (Hint)
+					{
+						Draw_String_Size(0, 120, "Best time reset and door unlocked", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+						if (EEPROM_read_lock_pos())
+						{
+							EEPROM_write_lock_pos(0);
+							LM_wave(LM_SPEED, -1, 18);  //unlock
+						}
+						EEPROM_write_best(300);
+						delayMS(4000);
+						Fill_Screen(YELLOW);
+						intro();
+						Hint = 0;
+					}
+					Reset = 0;
+				}
+					
 
 				break; 
 
 			case 1: //puzzle 1 setup
 				Fill_Screen(YELLOW);  //clear lcd
-				Draw_String_Size(10, 10, "Vector jammed my distress signal! Sweep through the frequency spectrum to find it!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				Draw_String_Size(0, 0, "Vector jammed the distress signal! Sweep through the frequency spectrum to find it!", BLACK, YELLOW, 1, &font_ubuntu_mono_24);
+				Draw_String_Size(0, 140, "Press CONFIRM to lock signal", BLUE, YELLOW, 1, &font_ubuntu_mono_24);
 				Neopixel_clear(); //LEDs off
 
 				//begin 5 min timer
@@ -141,7 +167,7 @@ int main()
 							Neopixel_write_8(255,255,0);
 							if (Confirm)
 							{
-								Draw_String_Size(100, 100, "Signal Locked!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+								Draw_String_Size(80, 100, "Signal Locked!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 								TIM13->CR1 &= ~0x1;  //pause game timer
 								TIM13->SR = ~0x1;
 								SS_send_digit(7, 0xA, 0);
@@ -164,7 +190,7 @@ int main()
 			case 3:  //set up puzzle 2
 				Neopixel_clear(); //led off
 				Fill_Screen(YELLOW);
-				Draw_String_Size(10, 10, "Vector placed a laser across the control center, find the correct distance away from the sensor to deactivate!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				Draw_String_Size(0, 60, "Vector placed a laser across the control center, find the correct distance away from the sensor to deactivate!", BLACK, YELLOW, 1, &font_ubuntu_mono_24);
 			
 				//Use TIM13 CH1 for 416 ms count for loading bar
 				TIM13->SR = ~0x2;  //clear any CC1 pending
@@ -216,6 +242,7 @@ int main()
 						SS_send_digit(7, 0xA, 0);
 						SS_send_digit(6, 0xA, 0);
 						SS_send_digit(5, 0xA, 0);
+						Confirm = 0;
 						state = 5;  
 					}
 				}
@@ -225,8 +252,9 @@ int main()
 			case 5: //set up puzzle 3
 				Neopixel_clear(); //LEDs off
 				Fill_Screen(YELLOW);
-				Draw_String_Size(10, 10, "Enter 4-digit Deactivation code to release KrugMinion and KandalaftMinion", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				Draw_String_Size(0, 0, "Enter 4-digit Deactivation code to release KrugMinion and KandalaftMinion", BLACK, YELLOW, 1, &font_ubuntu_mono_24);
 				Draw_String_Size(80, 100, "[ _ _ _ _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				Draw_String_Size(10, 160, "Press CONFIRM to enter", BLUE, YELLOW, 1, &font_ubuntu_mono_24);
 				TIM13->CR1 |= 0x1;
 				cnt = 0;
 				
@@ -268,7 +296,7 @@ int main()
 				if (Hint)
 				{
 					Hint = 0;
-					Draw_String_Size(10, 170,  "HINT: Vector's favorite year: 201_", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+					Draw_String_Size(0, 150,  "HINT: Vector's favorite year: 201_", BLUE, YELLOW, 1, &font_ubuntu_mono_24);
 					game_time -= 15;
 				}
 				
@@ -276,7 +304,7 @@ int main()
 				{
 					Confirm = 0;
 					int correct = 1;
-					for (int n = 0; n < 3; n++)
+					for (int n = 0; n < 4; n++)
 					{
 						if (guess[n] != p3_code[n])
 						{
@@ -298,15 +326,15 @@ int main()
 							Neopixel_clear();
 							
 						
-							//show Vector
-							Draw_String_Size(200, 60,  "OH YEAH!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+							Draw_Bitmap(0, 20, vector);
+							Draw_String_Size(200, 60,  "OH YEAH!", RED, WHITE, 1, &font_ubuntu_mono_24);
 							delayMS(2000);
 							state = 5;
 							continue;
 					}
 					else
 					{
-						Draw_String_Size(100, 100,  "Correct!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+						Draw_String_Size(100, 130,  "Correct!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 						state = 7;
 					}
 				}
@@ -317,11 +345,12 @@ int main()
 			
 				//display victory screen
 				Fill_Screen(GREEN);
-				Draw_String_Size(10, 10,  "KrugMinion and KandalaftMinion have been saved!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+				Draw_String_Size(0, 10,  "KrugMinion and KandalaftMinion have been saved!", BLACK, GREEN, 1, &font_ubuntu_mono_24);
+				Draw_String_Size(0, 80,  "Press RESET to play again", BLUE, GREEN, 1, &font_ubuntu_mono_24);
 				uint16_t best_time = EEPROM_read_best();
 				if (300-game_time < best_time)
 				{
-					Draw_String_Size(10, 50,  "New best time!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+					Draw_String_Size(140, 100,  "New best time!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 					EEPROM_write_best(300-game_time);
 				}
 				//Move big motor to unlock pos
@@ -329,6 +358,7 @@ int main()
 				{
 					LM_wave(LM_SPEED, -1, 18);
 					EEPROM_write_lock_pos(0);  //unlocked
+					Draw_String_Size(120, 210,  "Unlocked", BLACK, GREEN, 1, &font_ubuntu_mono_24);
 				}
 			
 				state = 8;
@@ -337,6 +367,7 @@ int main()
 			case 8:
 				if (Reset)
 				{
+					Reset = 0;
 					reset();
 					state = 0;
 				}
@@ -346,6 +377,7 @@ int main()
 				
 				if (Reset)
 				{
+					Reset = 0;
 					reset();
 					state = 0;
 					
@@ -361,12 +393,16 @@ void reset()
 	SS_clear();
 	Fill_Screen(YELLOW);
 	intro();  //show intro sequence on lcd
+	HE_int = 0;
 	Reset = 0;
 	Confirm = 0;
 	Start = 0;
 	Hint = 0;
 	game_time = 300;
+	fstate = 0;
+	led_update = 0;
 	encoder_pos = 0;
+	TIM1->CNT = 0;
 	last_encoder_pos = 0;
 	time_update = 0;
 	distance = 0;
@@ -404,16 +440,16 @@ void update_game_time()
 }
 void intro()
 {
-	//show Gru picture
-	Draw_String_Size(10, 10, "KrugMinion and KandalaftMinion have been stolen by Vector! You must help save them!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+	Draw_Bitmap(40, 0, krug_minion);
+	Draw_String_Size(0, 140, "KrugMinion and KandalaftMinion have been stolen by Vector! You must help save them!", BLACK, YELLOW, 1, &font_ubuntu_mono_24);
 	
 	//Show stored best time
 	uint16_t best = EEPROM_read_best();
 	sprintf(str, "Best Time: %d:%d%d", (best/60), ((best % 60) / 10), ((best % 60) % 10));
-	Draw_String_Size(50, 120, str, WHITE, BLACK, 1, &font_ubuntu_mono_24);
+	Draw_String_Size(70, 215, str, BLUE, YELLOW, 1, &font_ubuntu_mono_24);
 
 	//show any other pics
-	Draw_String_Size(50, 150, "Press START", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+	Draw_String_Size(110, 120, "Press START", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 }
 
 int map(int x, int in_min, int in_max, int out_min, int out_max)
@@ -430,9 +466,9 @@ void main_setup()
 	Display_Init(); //set up LCD
 	Rotate_Display(1);  //rotate to landscape
 	// Splash screen
-	Draw_Bitmap((TFT_WIDTH - jeff->width) / 2, (TFT_HEIGHT - jeff->height) / 2,
-                jeff);
-	delayMS(4000);
+//	Draw_Bitmap((TFT_WIDTH - jeff->width) / 2, (TFT_HEIGHT - jeff->height) / 2,
+//                jeff);
+	//delayMS(3000);
 
 	SS_spi_init();	//set up seven segment
 

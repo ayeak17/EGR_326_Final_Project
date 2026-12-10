@@ -31,8 +31,10 @@ int map(int x, int in_min, int in_max, int out_min, int out_max);
 #include "ILI9341.h"
 #include "RccConfig.h"
 #include "font_ubuntu_mono_24.h"
-#include "my_photos.h"
 #include "spi.h"
+//Pictures
+#include "my_photos.h"
+
 
 //7-segment
 #include "seven_segment.h"
