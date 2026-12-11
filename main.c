@@ -18,6 +18,8 @@ volatile int Hint = 0;
 int state = 0;
 volatile int game_time = 300;  //game time in seconds
 char str[100];
+int iwdg_cnt = 0; //how many times # has been pressed to disable kicking the dog
+int iwdg_run = 1; //Kick the dog by default
 
 int encoder_pos = 0;
 int last_encoder_pos = 0;
@@ -39,7 +41,7 @@ int main()
 {
 	main_setup();
 	reset();  //set up for round
-	
+	IWDG_Init();
 	
 	while (1)
 	{
@@ -49,6 +51,7 @@ int main()
 			time_update = 0;  //reset interrupt flag
 			SS_clear();
 			update_game_time();
+			
 			
 			if (game_time == 0)
 			{
@@ -61,6 +64,25 @@ int main()
 				state = -1;
 			}
 		}
+		
+		key_pressed = read_keypad();
+			if (key_pressed == 10) //'*'
+			{
+				++iwdg_cnt;
+				if (iwdg_cnt >= 3)
+				{
+					iwdg_run = 0;  //disable kicking the dog
+					iwdg_cnt = 0;
+				}
+			}
+			if (key_pressed == 12) //'#'
+			{
+				iwdg_run = 1;  //re-enable kick
+			}
+			
+		//kick the dog bark bark
+		if (iwdg_run)
+			IWDG_Kick();
 		
 		switch (state)
 		{
@@ -101,8 +123,9 @@ int main()
 						delayMS(4000);
 						Fill_Screen(YELLOW);
 						intro();
-						Hint = 0;
+						
 					}
+					Hint = 0;
 					Reset = 0;
 				}
 					
@@ -128,14 +151,15 @@ int main()
 				
 				last_encoder_pos = encoder_pos;
 				encoder_pos = TIM1->CNT;  //read encoder value
-				if (encoder_pos > 100)
-				{
-					encoder_pos = 100;
-				}
-				else if (encoder_pos < 0)
+				if (encoder_pos > 120)  //left side of dial (CCW)
 				{
 					encoder_pos = 0;
 				}
+				else if (encoder_pos > 96)  //right side of dial (CW)
+				{
+					encoder_pos = 96;
+				}
+				
 				
 				//write to motor
 				int change = encoder_pos - last_encoder_pos;
@@ -234,9 +258,10 @@ int main()
 					SS_send_data(1, loading_bar[5]);
 					SS_send_data(0, 0x00);
 					
-					if (barpos > 4)  //success
+					if (barpos > 5)  //success
 					{
 						//blink green led
+						Neopixel_write_8(0, 255, 0);
 						Draw_String_Size(100, 100, "Laser defeated!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
 						TIM13->CR1 &= ~0x1;  //pause game timer
 						TIM13->SR = ~0x1;
@@ -257,7 +282,7 @@ int main()
 				Fill_Screen(YELLOW);
 				Draw_String_Size(0, 0, "Enter 4-digit Deactivation code to release KrugMinion and KandalaftMinion", BLACK, YELLOW, 1, &font_ubuntu_mono_24);
 				Draw_String_Size(80, 100, "[ _ _ _ _ ]", WHITE, BLACK, 1, &font_ubuntu_mono_24);
-				Draw_String_Size(10, 160, "Press CONFIRM to enter", BLUE, YELLOW, 1, &font_ubuntu_mono_24);
+				Draw_String_Size(10, 140, "Press CONFIRM to enter", BLUE, YELLOW, 1, &font_ubuntu_mono_24);
 				TIM13->CR1 |= 0x1;
 				cnt = 0;
 				
@@ -265,7 +290,6 @@ int main()
 			break;
 			
 			case 6: //puzzle 3
-				key_pressed = read_keypad();
 				if (key_pressed && cnt < 4)
 				{
 					if (key_pressed == 11)
@@ -301,7 +325,7 @@ int main()
 				{
 					Hint = 0;
 					write_buzzer(4000, 10);
-					Draw_String_Size(0, 150,  "HINT: Vector's favorite year: 201_", BLUE, YELLOW, 1, &font_ubuntu_mono_24);
+					Draw_String_Size(0, 170,  "HINT: Vector's favorite year: 201_", BLUE, YELLOW, 1, &font_ubuntu_mono_24);
 					game_time -= 15;
 				}
 				
@@ -344,6 +368,8 @@ int main()
 						state = 7;
 					}
 				}
+				else if (Confirm)
+					Confirm = 0;
 			break;
 				
 			case 7:  //victory
@@ -353,12 +379,7 @@ int main()
 				Fill_Screen(GREEN);
 				Draw_String_Size(0, 10,  "KrugMinion and KandalaftMinion have been saved!", BLACK, GREEN, 1, &font_ubuntu_mono_24);
 				Draw_String_Size(0, 80,  "Press RESET to play again", BLUE, GREEN, 1, &font_ubuntu_mono_24);
-				uint16_t best_time = EEPROM_read_best();
-				if (300-game_time < best_time)
-				{
-					Draw_String_Size(140, 100,  "New best time!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
-					EEPROM_write_best(300-game_time);
-				}
+			
 				//Move big motor to unlock pos
 				if (EEPROM_read_lock_pos())
 				{
@@ -366,6 +387,14 @@ int main()
 					EEPROM_write_lock_pos(0);  //unlocked
 					Draw_String_Size(120, 210,  "Unlocked", BLACK, GREEN, 1, &font_ubuntu_mono_24);
 				}
+				
+				uint16_t best_time = EEPROM_read_best();
+				if (300-game_time < best_time)
+				{
+					Draw_String_Size(100, 120,  "New best time!", WHITE, BLACK, 1, &font_ubuntu_mono_24);
+					EEPROM_write_best(300-game_time);
+				}
+				
 			
 				state = 8;
 			break;
@@ -406,6 +435,7 @@ void reset()
 	Confirm = 0;
 	Start = 0;
 	Hint = 0;
+	iwdg_cnt = 0;
 	game_time = 300;
 	fstate = 0;
 	led_update = 0;
@@ -453,8 +483,16 @@ void intro()
 	
 	//Show stored best time
 	uint16_t best = EEPROM_read_best();
-	sprintf(str, "Best Time: %d:%d%d", (best/60), ((best % 60) / 10), ((best % 60) % 10));
-	Draw_String_Size(70, 215, str, BLUE, YELLOW, 1, &font_ubuntu_mono_24);
+	if (best >= 300)
+	{
+		sprintf(str, "Best Time: -:--");
+	}
+	else
+	{
+		sprintf(str, "Best Time: %d:%d%d", (best/60), ((best % 60) / 10), ((best % 60) % 10));
+		
+	}
+	Draw_String_Size(80, 215, str, BLUE, YELLOW, 1, &font_ubuntu_mono_24);
 
 	//show any other pics
 	Draw_String_Size(110, 120, "Press START", WHITE, BLACK, 1, &font_ubuntu_mono_24);
