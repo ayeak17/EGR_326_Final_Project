@@ -21,12 +21,15 @@ int EEPROM_read_lock_pos()
 	return (int)temp;
 }
 
+//Store best time at bytes 3-2
 void EEPROM_write_best(uint16_t btime)
 {
 	I2C1_byteWrite(EEPROM_ADDR_FIXED, 0x2, (char)btime);
 	delayMS(1);
 	I2C1_byteWrite(EEPROM_ADDR_FIXED, 0x4, (char)(btime >> 8));
 }
+
+//store last motor position at byte 1
 void EEPROM_write_lock_pos(uint8_t p)
 {
 	I2C1_byteWrite(EEPROM_ADDR_FIXED, 0x1, p);

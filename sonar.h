@@ -7,5 +7,4 @@
 void sonar_setup(void);
 float sonar_read_distance(void);
 
-
 #endif

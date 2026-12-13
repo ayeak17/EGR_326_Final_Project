@@ -57,7 +57,7 @@ float sonar_read_distance(void)
 		{
 			//calculating distance
 			echo = fall - rise;	
-			dist = echo / 58.0;
+			dist = echo / 58.0;  //convert to centimeters
 			//printf("%.2f \n", dist);
 			edge = 0;
 			rise = 0;

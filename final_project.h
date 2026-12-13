@@ -9,6 +9,7 @@
 #ifndef _FINAL_PROJ_
 #define _FINAL_PROJ_
 
+//Motor speed settings
 #define SM_SPEED 10
 #define LM_SPEED 10
 
@@ -34,7 +35,6 @@ int map(int x, int in_min, int in_max, int out_min, int out_max);
 #include "spi.h"
 //Pictures
 #include "my_photos.h"
-
 
 //7-segment
 #include "seven_segment.h"

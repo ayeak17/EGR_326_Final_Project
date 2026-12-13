@@ -1,5 +1,7 @@
 #include "systick_delay.h"
 
+//Project-wide systick delay functions
+
 void SysTick_Init(void)
 {
     SysTick->CTRL = 0;

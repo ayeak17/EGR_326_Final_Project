@@ -5,7 +5,7 @@
 #ifndef _EEPROM_H
 #define _EEPROM_H
 
-#define EEPROM_ADDR_FIXED 0b1010001
+#define EEPROM_ADDR_FIXED 0b1010001  //A0 connected to 5V
 
 void EEPROM_setup();
 int I2C1_byteRead(char saddr, char maddr, char* data);

@@ -4,7 +4,7 @@
 //Logic 1: 0.8us on, .45us off -> CCR = 13.6 cnts = 14
 
 volatile int tflag = 0;
-static uint32_t color_reg[8];  //RGB order (last byte empty)
+static uint32_t color_reg[8];  //BGR order (last byte empty)
 
 void Neopixel_Init(void)
 {
@@ -89,6 +89,7 @@ void Neopixel_send_byte(uint8_t byte)
 	}
 }
 
+//write 24 bits at once to command 1 neopixel to turn on
 void Neopixel_write_color(uint8_t r, uint8_t g, uint8_t b)
 {
 	__disable_irq();
@@ -100,6 +101,7 @@ void Neopixel_write_color(uint8_t r, uint8_t g, uint8_t b)
 	__enable_irq();
 }
 
+//write 3 * 8 = 24 bytes at once to turn on entire strip
 void Neopixel_write_8(uint8_t r, uint8_t g, uint8_t b)
 {
 	for (int i = 0; i < 8; i++)
@@ -109,6 +111,7 @@ void Neopixel_write_8(uint8_t r, uint8_t g, uint8_t b)
 	Neopixel_reset();
 }
 
+//turn on a specific LED at position pos (0-7) with color rgb
 void Neopixel_write_position(int pos, uint8_t r, uint8_t g, uint8_t b)
 {
 	if (pos > -1 && pos < 8)
@@ -123,6 +126,7 @@ void Neopixel_write_position(int pos, uint8_t r, uint8_t g, uint8_t b)
 	Neopixel_reset();
 }
 
+//Clear (turn off) the entire strip
 void Neopixel_clear()
 {
 	GPIOB->BSRR |= 0x1;

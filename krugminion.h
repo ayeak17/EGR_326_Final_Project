@@ -1,6 +1,8 @@
 #ifndef K_DATA_H
 #define K_DATA_H
 
+//Picture of Krug and Kandalaft as minions
+
 #include <stdint.h>
 
 #define K_WIDTH  240

@@ -2,6 +2,7 @@
 #ifndef __MY_PHOTOS_H__
 #define __MY_PHOTOS_H__
 
+//Additional pictures
 #include "bitmap_typedefs.h"
 #include "krugminion.h"
 #include "fail.h"

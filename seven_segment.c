@@ -33,7 +33,7 @@ void SS_spi_init()
 	SS_SPI_Transmit(reg, data);
 	
 	reg = 0x0F;  //display test
-	data = 0x00;
+	data = 0x00; //off
 	SS_SPI_Transmit(reg, data);
 }
 
@@ -79,7 +79,7 @@ void SS_send_digit(int digit_pos, int val, int dp)
 		val |= 0x80;
 	if (digit_pos < 8 && val > -1)
 	{
-		decode_reg |= (1U << (uint8_t)digit_pos);
+		decode_reg |= (1U << (uint8_t)digit_pos);  //store to register so other digits are unaffected
 		SS_SPI_Transmit(0x09, decode_reg); //set decode mode on
 		SS_SPI_Transmit((uint8_t)digit_pos+1, (uint8_t)val);
 	}
